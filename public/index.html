@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus help desk</title>
+<style>
+body {font: 17px/1.5 system-ui; max-width: 680px; margin: 8vh auto; padding: 16px; color: #173045; background: #f6f8fb}
+article {background: white; margin: 12px 0; border: 1px solid #ccd7df; border-radius: 10px; padding: 16px}
+input, button {font: inherit; padding: 6px 12px; border: 1px solid #99acb9; border-radius: 6px}
+button {background: #126757; color: white; cursor: pointer}
+#message {color: #963824}
+</style>
+<main>
+<h1>Campus help desk</h1>
+<!-- TODO: Add a name field. -->
+<p id="message" role="status"></p>
+<section id="tickets"></section>
+</main>
+<script>
+const list = document.querySelector('#tickets');
+const message = document.querySelector('#message');
+async function loadTickets() {
+const response = await fetch('/tickets');
+if (!response.ok) throw new Error('Could not load tickets');
+const tickets = await response.json();
+list.replaceChildren();
+for (const ticket of tickets) {
+const row = document.createElement('article');
+row.textContent = '#' + ticket.id + ' · ' + ticket.title + ' — ' + (ticket.owner ?? 'Unclaimed');
+// TODO: Add a claim action here.
+list.append(row);
+}
+}
+loadTickets().catch(error => { message.textContent = error.message; });
+</script>
+</html>
