@@ -1,36 +1,385 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Campus help desk</title>
+<title>Campus help desk · CMUL8</title>
 <style>
-body {font: 17px/1.5 system-ui; max-width: 680px; margin: 8vh auto; padding: 16px; color: #173045; background: #f6f8fb}
-article {background: white; margin: 12px 0; border: 1px solid #ccd7df; border-radius: 10px; padding: 16px}
-input, button {font: inherit; padding: 6px 12px; border: 1px solid #99acb9; border-radius: 6px}
-button {background: #126757; color: white; cursor: pointer}
-#message {color: #963824}
+:root {
+  --ink: #16283b; --ink-2: #223a52; --paper: #f4f6f8; --surface: #fff; --line: #d9e0e7;
+  --text: #17222d; --muted: #5a6877; --teal: #0b6b5c; --teal-dark: #08574a; --danger: #a32d1d;
+  --open-fg: #8a4b04; --open-bg: #fdf0d5; --prog-fg: #1d4f91; --prog-bg: #dfeafb; --done-fg: #19653a; --done-bg: #dcf3e4;
+  font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--text); }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #2f80ed; outline-offset: 2px; }
+.app { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+.side { background: var(--ink); color: #dbe5ee; padding: 20px 14px; position: sticky; top: 0; height: 100vh; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 22px; }
+.logo { width: 34px; height: 34px; border-radius: 9px; background: var(--teal); color: #fff; display: grid; place-items: center; font-weight: 700; }
+.brand strong { display: block; font-size: 17px; letter-spacing: .02em; color: #fff; line-height: 1.1; }
+.brand span { font-size: 13px; color: #a9bacb; }
+nav { display: flex; flex-direction: column; gap: 2px; }
+nav button { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 9px 10px; color: #dbe5ee; cursor: pointer; }
+nav button:hover { background: var(--ink-2); }
+nav button[aria-current="page"] { background: #fff; color: var(--ink); font-weight: 600; }
+nav .n { font-size: 13px; min-width: 24px; text-align: center; padding: 1px 7px; border-radius: 99px; background: rgba(255,255,255,.14); }
+nav button[aria-current="page"] .n { background: var(--paper); }
+.main { padding: 0 28px 48px; min-width: 0; }
+.top { display: flex; align-items: center; gap: 12px; padding: 18px 0; flex-wrap: wrap; }
+.top h1 { font-size: 22px; margin: 0 auto 0 0; line-height: 1.2; }
+.top h1 small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+.search { width: 260px; max-width: 100%; padding: 8px 12px; border: 1px solid #9aa9b8; border-radius: 8px; background: var(--surface); }
+.btn { border: 1px solid #9aa9b8; background: var(--surface); border-radius: 8px; padding: 8px 14px; cursor: pointer; transition: background .15s, border-color .15s; }
+.btn:hover:not(:disabled) { background: #eef2f5; }
+.btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 600; }
+.btn.primary:hover:not(:disabled) { background: var(--teal-dark); }
+.btn.sm { padding: 4px 11px; font-size: 14px; }
+.btn:disabled { opacity: .6; cursor: progress; }
+.updated { font-size: 13px; color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.stat { text-align: left; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--c, var(--ink)); border-radius: 8px; padding: 12px 14px; cursor: pointer; }
+.stat:hover { border-color: #9aa9b8; border-left-color: var(--c, var(--ink)); }
+.stat[aria-pressed="true"] { background: #eef6f4; }
+.stat span { display: block; color: var(--muted); font-size: 14px; }
+.stat strong { font-size: 28px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 600; font-size: 14px; color: var(--muted); padding: 10px 14px; background: #f9fafb; border-bottom: 1px solid var(--line); }
+td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+.id { font-variant-numeric: tabular-nums; font-weight: 600; }
+.title { font-weight: 600; overflow-wrap: anywhere; }
+.note { color: var(--muted); font-size: 14px; margin-top: 2px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.muted { color: var(--muted); font-style: italic; }
+.acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 99px; font-size: 13.5px; font-weight: 600; white-space: nowrap; background: var(--bg); color: var(--fg); }
+.badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.badge.open { --bg: var(--open-bg); --fg: var(--open-fg); } .badge.in_progress { --bg: var(--prog-bg); --fg: var(--prog-fg); } .badge.resolved { --bg: var(--done-bg); --fg: var(--done-fg); }
+.empty, .state { padding: 44px 20px; text-align: center; color: var(--muted); }
+.empty h2 { margin: 0 0 4px; font-size: 17px; color: var(--text); }
+.empty .btn { margin-top: 14px; }
+.banner { background: #fdecea; border: 1px solid #f2b8b0; color: var(--danger); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+dialog { border: 0; border-radius: 12px; padding: 0; width: min(480px, calc(100vw - 24px)); box-shadow: 0 20px 50px rgba(10,25,40,.35); }
+dialog::backdrop { background: rgba(14,28,42,.55); }
+dialog[open] { animation: pop .14s ease-out; }
+@keyframes pop { from { transform: translateY(6px); opacity: 0; } }
+.dlg-form { padding: 22px; display: grid; gap: 14px; }
+.dlg-form h2 { margin: 0; font-size: 19px; }
+.lead { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.field { display: grid; gap: 4px; }
+.field label { font-weight: 600; }
+.field input, .field textarea { padding: 9px 11px; border: 1px solid #9aa9b8; border-radius: 8px; width: 100%; resize: vertical; }
+.field input[aria-invalid="true"], .field textarea[aria-invalid="true"] { border-color: var(--danger); }
+.field-error { color: var(--danger); font-size: 14px; }
+.form-error { margin: 0; padding: 9px 12px; border-radius: 8px; background: #fdecea; color: var(--danger); }
+.form-notice { margin: 0; padding: 9px 12px; border-radius: 8px; background: #fdf0d5; color: var(--open-fg); }
+.form-error[hidden], .form-notice[hidden] { display: none; }
+.foot { display: flex; justify-content: flex-end; gap: 8px; }
+dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+dl.facts dt { color: var(--muted); } dl.facts dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+#toasts { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 10; max-width: calc(100vw - 32px); }
+.toast { background: var(--ink); color: #fff; padding: 11px 16px; border-radius: 8px; box-shadow: 0 6px 20px rgba(10,25,40,.3); }
+.toast.error { background: var(--danger); }
+.toast.success { background: var(--teal-dark); }
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  .side { position: static; height: auto; padding: 12px; }
+  .brand { padding-bottom: 10px; }
+  nav { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 2px; }
+  nav button { width: auto; white-space: nowrap; }
+  .main { padding: 0 14px 40px; }
+}
+@media (max-width: 760px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .search { width: 100%; order: 5; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  tr:last-child { border-bottom: 0; }
+  td { display: block; padding: 0; border: 0; }
+  td::before { content: attr(data-label); display: block; font-size: 13px; color: var(--muted); }
+  td[data-label="Problem"], td[data-label="Actions"] { grid-column: 1 / -1; }
+  td[data-label="ID"]::before { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
-<main>
-<h1>Campus help desk</h1>
-<!-- TODO: Add a name field. -->
-<p id="message" role="status"></p>
-<section id="tickets"></section>
-</main>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo" aria-hidden="true">C</div><div><strong>CMUL8</strong><span>Campus help desk</span></div></div>
+    <nav id="nav" aria-label="Queue views"></nav>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <h1 id="heading"></h1>
+      <span class="updated" id="updated" aria-live="polite"></span>
+      <input class="search" id="search" type="search" placeholder="Search tickets" aria-label="Search tickets by number, problem, room, volunteer or note" autocomplete="off">
+      <button class="btn" id="refresh" type="button">Refresh</button>
+      <button class="btn primary" id="newBtn" type="button">New ticket</button>
+    </header>
+    <section class="stats" id="stats" aria-label="Totals for the whole queue"></section>
+    <div id="banner"></div>
+    <section class="panel" id="list" aria-live="polite"></section>
+  </div>
+</div>
+<dialog id="dlg" aria-modal="true"></dialog>
+<div id="toasts" aria-live="polite"></div>
+
 <script>
-const list = document.querySelector('#tickets');
-const message = document.querySelector('#message');
-async function loadTickets() {
-const response = await fetch('/tickets');
-if (!response.ok) throw new Error('Could not load tickets');
-const tickets = await response.json();
-list.replaceChildren();
-for (const ticket of tickets) {
-const row = document.createElement('article');
-row.textContent = '#' + ticket.id + ' · ' + ticket.title + ' — ' + (ticket.owner ?? 'Unclaimed');
-// TODO: Add a claim action here.
-list.append(row);
+'use strict';
+// All user-provided text is inserted with textContent/append (never innerHTML), so it cannot inject markup.
+const $ = (s) => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  n.append(...kids.flat().filter((x) => x != null && x !== false));
+  return n;
+};
+
+const STATUS_LABEL = { open: 'Open', in_progress: 'In progress', resolved: 'Resolved' };
+const VIEWS = {
+  dashboard: { label: 'Dashboard', note: 'Open and in-progress work, oldest first', test: (t) => t.status !== 'resolved', count: (c) => c.open + c.in_progress },
+  all: { label: 'All tickets', note: 'Every ticket, including finished jobs', test: () => true, count: (c) => c.total },
+  open: { label: 'Open tickets', nav: 'Open', note: 'Waiting for a volunteer', test: (t) => t.status === 'open', count: (c) => c.open },
+  in_progress: { label: 'In progress', note: 'Claimed and being worked on', test: (t) => t.status === 'in_progress', count: (c) => c.in_progress },
+  resolved: { label: 'Resolved tickets', nav: 'Resolved', note: 'Finished jobs, newest first', test: (t) => t.status === 'resolved', count: (c) => c.resolved },
+};
+const EMPTY = {
+  dashboard: ['Nothing waiting or in progress', 'Every reported problem has been resolved.'],
+  all: ['No tickets yet', 'Report a problem to start the queue.'],
+  open: ['No open tickets', 'Every ticket has been claimed.'],
+  in_progress: ['Nothing in progress', 'Claim an open ticket to start working on it.'],
+  resolved: ['No resolved tickets yet', 'Finished jobs and their notes will stay here.'],
+};
+
+const state = { tickets: [], counts: null, view: 'dashboard', query: '', loading: false, error: null, updatedAt: null };
+const dtf = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const fmt = (iso) => (iso ? dtf.format(new Date(iso)) : '—');
+const isBlank = (s) => !s.replace(/[\s\u200b-\u200d\u2060\ufeff]/g, '');
+const store = {
+  get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } },
+};
+
+async function api(path, options) {
+  let res;
+  try {
+    res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...options });
+  } catch {
+    throw Object.assign(new Error('Cannot reach the server. Check your connection and try again.'), { network: true });
+  }
+  let data = {};
+  try { data = await res.json(); } catch { /* non-JSON error page */ }
+  if (!res.ok) {
+    throw Object.assign(new Error(data.error || `The server returned an error (${res.status}).`), { status: res.status, code: data.code, field: data.field });
+  }
+  return data;
 }
+const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body) });
+
+async function load() {
+  state.loading = true; state.error = null; render();
+  try {
+    const data = await api('/tickets');
+    Object.assign(state, { tickets: data.tickets, counts: data.counts, updatedAt: new Date() });
+  } catch (e) {
+    state.error = e.message;
+  } finally {
+    state.loading = false; render();
+  }
 }
-loadTickets().catch(error => { message.textContent = error.message; });
+
+function toast(message, kind = 'info') {
+  const t = el('div', { class: `toast ${kind}`, role: kind === 'error' ? 'alert' : null, text: message });
+  $('#toasts').append(t);
+  setTimeout(() => t.remove(), 5000);
+}
+
+function setView(key) {
+  state.view = key;
+  if (location.hash.slice(1) !== key) history.replaceState(null, '', '#' + key);
+  render();
+}
+
+function visibleTickets() {
+  const q = state.query.trim().toLowerCase().replace(/^#/, '');
+  const rows = state.tickets.filter((t) => VIEWS[state.view].test(t) && (!q ||
+    [String(t.id), t.title, t.room, t.owner, t.resolution_note].some((v) => v && v.toLowerCase().includes(q))));
+  return state.view === 'resolved'
+    ? rows.sort((a, b) => (b.resolved_at || '').localeCompare(a.resolved_at || ''))
+    : rows.sort((a, b) => a.id - b.id);
+}
+
+// ---------- rendering ----------
+function render() {
+  const c = state.counts;
+  $('#heading').replaceChildren(VIEWS[state.view].label, el('small', { text: VIEWS[state.view].note }));
+  $('#updated').textContent = state.updatedAt ? 'Updated ' + state.updatedAt.toLocaleTimeString([], { timeStyle: 'short' }) : '';
+  const refresh = $('#refresh');
+  refresh.disabled = state.loading; refresh.textContent = state.loading ? 'Refreshing…' : 'Refresh';
+
+  $('#nav').replaceChildren(...Object.entries(VIEWS).map(([key, v]) =>
+    el('button', { type: 'button', 'aria-current': key === state.view ? 'page' : null, onclick: () => setView(key) },
+      el('span', { text: v.nav || v.label }), el('span', { class: 'n', text: c ? v.count(c) : '–' }))));
+
+  const cards = [['Total tickets', 'total', 'all', '#16283b'], ['Open', 'open', 'open', '#c27803'], ['In progress', 'in_progress', 'in_progress', '#2b6cb0'], ['Resolved', 'resolved', 'resolved', '#2f855a']];
+  $('#stats').replaceChildren(...cards.map(([label, field, view, color]) =>
+    el('button', { type: 'button', class: 'stat', style: `--c:${color}`, 'aria-pressed': String(state.view === view), title: `Show ${label.toLowerCase()}`, onclick: () => setView(view) },
+      el('span', { text: label }), el('strong', { text: c ? c[field] : '–' }))));
+
+  $('#banner').replaceChildren(state.error
+    ? el('div', { class: 'banner', role: 'alert' }, el('span', { text: state.error }), el('button', { class: 'btn sm', type: 'button', onclick: load, text: 'Try again' }))
+    : '');
+  renderList();
+}
+
+function badge(status) { return el('span', { class: `badge ${status}`, text: STATUS_LABEL[status] }); }
+const cell = (label, ...kids) => el('td', { 'data-label': label }, ...kids);
+
+function renderList() {
+  const list = $('#list');
+  if (!state.counts) {
+    return list.replaceChildren(el('div', { class: 'state', text: state.error ? 'Tickets could not be loaded.' : 'Loading tickets…' }));
+  }
+  const rows = visibleTickets();
+  if (!rows.length) {
+    const searching = state.query.trim();
+    const [head, body] = searching ? ['No matching tickets', `Nothing in this view matches “${searching}”.`] : EMPTY[state.view];
+    return list.replaceChildren(el('div', { class: 'empty' }, el('h2', { text: head }), el('p', { text: body }),
+      searching ? el('button', { class: 'btn', type: 'button', text: 'Clear search', onclick: () => { $('#search').value = ''; state.query = ''; render(); } })
+        : ['all', 'open', 'dashboard'].includes(state.view) ? el('button', { class: 'btn primary', type: 'button', text: 'New ticket', onclick: newTicketDialog }) : null));
+  }
+  const head = ['ID', 'Problem', 'Room', 'Status', 'Assigned to', 'Reported', 'Actions'];
+  list.replaceChildren(el('table', {},
+    el('thead', {}, el('tr', {}, head.map((h) => el('th', { scope: 'col', text: h })))),
+    el('tbody', {}, rows.map((t) => el('tr', {},
+      cell('ID', el('span', { class: 'id', text: '#' + t.id })),
+      cell('Problem', el('div', { class: 'title', text: t.title }), t.status === 'resolved' && t.resolution_note ? el('div', { class: 'note', text: 'Fix: ' + t.resolution_note }) : null),
+      cell('Room', t.room || el('span', { class: 'muted', text: 'Room not recorded' })),
+      cell('Status', badge(t.status)),
+      cell('Assigned to', t.owner || el('span', { class: 'muted', text: 'Unassigned' })),
+      cell('Reported', fmt(t.created_at)),
+      cell('Actions', el('div', { class: 'acts' },
+        t.status === 'open' ? el('button', { class: 'btn sm primary', type: 'button', 'aria-label': `Claim ticket ${t.id}`, text: 'Claim', onclick: () => claimDialog(t) }) : null,
+        t.status === 'in_progress' ? el('button', { class: 'btn sm primary', type: 'button', 'aria-label': `Resolve ticket ${t.id}`, text: 'Resolve', onclick: () => resolveDialog(t) }) : null,
+        el('button', { class: 'btn sm', type: 'button', 'aria-label': `Details for ticket ${t.id}`, text: 'Details', onclick: () => detailsDialog(t) }))))))));
+}
+
+// ---------- dialogs (one reusable form dialog) ----------
+const dlg = $('#dlg');
+const closeDlg = () => (dlg.close ? dlg.close() : dlg.removeAttribute('open'));
+dlg.addEventListener('click', (e) => { if (e.target === dlg) closeDlg(); }); // click on the backdrop
+
+function openDialog({ title, lead, fields = [], submit, confirm, onSubmit }) {
+  const form = el('form', { class: 'dlg-form', novalidate: true });
+  const error = el('p', { class: 'form-error', role: 'alert', hidden: true });
+  const notice = el('p', { class: 'form-notice', role: 'status', hidden: true });
+  const inputs = {};
+  const body = [el('h2', { text: title }), lead];
+  for (const f of fields) {
+    const id = 'f-' + f.name;
+    const input = el(f.type === 'textarea' ? 'textarea' : 'input', { id, name: f.name, maxlength: f.max, rows: f.type === 'textarea' ? 4 : null, placeholder: f.placeholder, autocomplete: 'off', 'aria-required': 'true', 'aria-describedby': id + '-err' });
+    input.value = f.value || '';
+    const fieldError = el('span', { class: 'field-error', id: id + '-err' });
+    inputs[f.name] = { input, fieldError };
+    body.push(el('div', { class: 'field' }, el('label', { for: id, text: f.label }), input, fieldError));
+  }
+  const go = onSubmit ? el('button', { type: 'submit', class: 'btn primary', text: submit }) : null;
+  const cancel = el('button', { type: 'button', class: 'btn', text: onSubmit ? 'Cancel' : 'Close', onclick: closeDlg });
+  form.append(...body, error, notice, el('div', { class: 'foot' }, cancel, go));
+
+  let busy = false, armed = false;
+  form.addEventListener('input', () => { if (armed) { armed = false; go.textContent = submit; notice.hidden = true; } });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy || !go) return; // blocks double submits
+    error.hidden = true;
+    const values = {}; let firstBad = null;
+    for (const [name, { input, fieldError }] of Object.entries(inputs)) {
+      values[name] = input.value.trim();
+      const bad = isBlank(values[name]);
+      fieldError.textContent = bad ? 'This field is required.' : '';
+      input.setAttribute('aria-invalid', String(bad));
+      if (bad && !firstBad) firstBad = input;
+    }
+    if (firstBad) return firstBad.focus();
+    if (confirm && !armed) { // second step: ask for confirmation before the irreversible action
+      armed = true; go.textContent = confirm.button; notice.textContent = confirm.message; notice.hidden = false; return;
+    }
+    busy = true; go.disabled = true; go.textContent = 'Working…';
+    try {
+      const result = await onSubmit(values);
+      closeDlg(); toast(result.message, 'success'); await load();
+    } catch (err) {
+      armed = false; notice.hidden = true;
+      if (err.field && inputs[err.field]) { inputs[err.field].fieldError.textContent = err.message; inputs[err.field].input.focus(); }
+      else { error.textContent = err.message; error.hidden = false; }
+      if (err.status === 409 || err.status === 404) { // outcome is final: stop retrying and show the real state
+        go.hidden = true; cancel.textContent = 'Close'; load();
+      } else { go.disabled = false; go.textContent = submit; }
+    } finally { busy = false; }
+  });
+
+  dlg.replaceChildren(form);
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+}
+
+const summary = (t) => `Ticket #${t.id}: ${t.title} (${t.room || 'room not recorded'})`;
+
+function newTicketDialog() {
+  openDialog({
+    title: 'Report a problem', lead: el('p', { class: 'lead', text: 'Each report becomes its own ticket, even if the title matches another one. Include the room so volunteers can tell identical devices apart.' }),
+    fields: [{ name: 'title', label: 'Problem title', max: 120, placeholder: 'Printer is offline' }, { name: 'room', label: 'Room or location', max: 60, placeholder: 'Room 214' }],
+    submit: 'Report problem',
+    async onSubmit(v) {
+      const r = await post('/tickets', v);
+      if (!['dashboard', 'all', 'open'].includes(state.view)) setView('open'); // so the new ticket is visible
+      return r;
+    },
+  });
+}
+
+function claimDialog(t) {
+  openDialog({
+    title: 'Claim this ticket', lead: el('p', { class: 'lead', text: summary(t) }),
+    fields: [{ name: 'name', label: 'Your name', max: 60, value: store.get('deskVolunteer') }],
+    submit: 'Claim ticket',
+    async onSubmit(v) { const r = await post('/claim', { id: t.id, name: v.name }); store.set('deskVolunteer', v.name); return r; },
+  });
+}
+
+function resolveDialog(t) {
+  openDialog({
+    title: 'Resolve ticket', lead: el('div', {}, el('p', { class: 'lead', text: summary(t) }), el('p', { class: 'lead' }, 'Assigned to ', el('strong', { text: t.owner }))),
+    fields: [{ name: 'note', label: 'How was it fixed?', type: 'textarea', max: 1000, placeholder: 'Replaced the toner and ran a test page' }],
+    submit: 'Resolve ticket',
+    confirm: { button: 'Confirm resolution', message: `This closes ticket #${t.id}. Resolved tickets stay in the list, but cannot be reopened.` },
+    onSubmit: (v) => post('/resolve', { id: t.id, note: v.note }),
+  });
+}
+
+function detailsDialog(t) {
+  const facts = [['Status', badge(t.status)], ['Problem', t.title], ['Room', t.room || el('span', { class: 'muted', text: 'Room not recorded' })], ['Assigned to', t.owner || el('span', { class: 'muted', text: 'Unassigned' })], ['Reported', fmt(t.created_at)]];
+  if (t.status === 'resolved') facts.push(['Resolved', fmt(t.resolved_at)], ['Resolution note', t.resolution_note || '—']);
+  openDialog({ title: `Ticket #${t.id}`, lead: el('dl', { class: 'facts' }, facts.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', {}, v)])) });
+}
+
+// ---------- wiring ----------
+$('#refresh').addEventListener('click', load);
+$('#newBtn').addEventListener('click', newTicketDialog);
+$('#search').addEventListener('input', (e) => { state.query = e.target.value; renderList(); });
+window.addEventListener('hashchange', () => { const k = location.hash.slice(1); if (VIEWS[k] && k !== state.view) setView(k); });
+if (VIEWS[location.hash.slice(1)]) state.view = location.hash.slice(1);
+load();
 </script>
+</body>
 </html>
