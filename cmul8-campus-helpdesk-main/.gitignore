@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.*
+!.env.example
+desk.sqlite
+desk.sqlite-*
+*.sqlite-journal
+.vercel/

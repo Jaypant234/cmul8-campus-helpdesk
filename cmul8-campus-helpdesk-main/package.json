@@ -1,0 +1,17 @@
+{
+  "name": "cmul8-campus-help-desk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Campus help desk ticket queue (CMUL8 FDE assignment)",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.18.0"
+  }
+}

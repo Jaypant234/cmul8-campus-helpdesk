@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/tickets", "destination": "/api/tickets" },
+    { "source": "/claim", "destination": "/api/claim" },
+    { "source": "/resolve", "destination": "/api/resolve" }
+  ]
+}
