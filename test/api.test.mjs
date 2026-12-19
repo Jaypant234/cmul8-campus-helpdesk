@@ -1,4 +1,4 @@
-import { test, before, after } from 'node:test';
+﻿import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -49,7 +49,7 @@ before(async () => {
 after(async () => {
   for (const s of servers) s.close();
   for (const c of clients) c.close();
-  rmSync(dir, { recursive: true, force: true });
+  try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { }
 });
 
 const newTicket = async (title = 'Test printer', room = 'Room 1') =>
@@ -213,6 +213,16 @@ test('persistence: a brand-new connection sees the same ticket, owner and note',
   assert.ok(rows[0].owner && rows[0].resolution_note);
 });
 
+test('routes also answer under /api/ and with a trailing slash (Vercel rewrites)', async () => {
+  for (const path of ['/api/tickets', '/tickets/', '/api/tickets/']) {
+    const r = await app.call('GET', path);
+    assert.equal(r.status, 200, path);
+    assert.ok(Array.isArray(r.body.tickets));
+  }
+  assert.equal((await app.call('POST', '/api/claim', { id: 999999, name: 'A' })).status, 404);
+  assert.equal((await app.call('GET', '/api/nothing')).status, 404);
+});
+
 test('bad requests: invalid JSON, non-object bodies, unknown route, wrong method', async () => {
   assert.equal((await app.call('POST', '/claim', undefined, '{not json')).status, 400);
   assert.equal((await app.call('POST', '/claim', undefined, '')).status, 400);
@@ -238,14 +248,17 @@ test('migration: legacy starter database is upgraded in place, IDs kept, re-runn
   const legacy = createClient({ url: `file:${join(legacyDir, 'desk.sqlite')}` });
   await legacy.executeMultiple(`
     CREATE TABLE tickets (id INTEGER PRIMARY KEY, title TEXT NOT NULL, owner TEXT);
-    INSERT INTO tickets (id, title, owner) VALUES (1,'Printer offline',NULL),(2,'Projector flickers','Mira'),(3,'Printer offline',NULL),(4,'Wi-Fi drops in Room 6',NULL),(7,'Custom legacy row','Noor');
+    INSERT INTO tickets (id, title, owner) VALUES (1,'Printer offline',NULL),(2,'Projector flickers','Mira'),(3,'Printer offline',NULL),(4,'Wi-Fi drops in Room 6',NULL),(7,'Custom legacy row','Noor'),(8,'Blank owner','');
   `);
   await initDb(legacy);
   const snapshot = async () => (await legacy.execute('SELECT id, title, owner, status, room FROM tickets ORDER BY id')).rows.map((r) => ({ ...r }));
   const first = await snapshot();
-  assert.deepEqual(first.map((r) => [r.id, r.status]), [[1, 'open'], [2, 'in_progress'], [3, 'open'], [4, 'open'], [7, 'in_progress']]);
+  assert.deepEqual(first.map((r) => [r.id, r.status]), [[1, 'open'], [2, 'in_progress'], [3, 'open'], [4, 'open'], [7, 'in_progress'], [8, 'open']]);
   await initDb(legacy);
   assert.deepEqual(await snapshot(), first);
+  const claimed = await legacy.execute("UPDATE tickets SET owner = 'Zed', status = 'in_progress' WHERE id = 8 AND status = 'open' AND owner IS NULL");
+  assert.equal(claimed.rowsAffected, 1, 'blank-owner legacy row is claimable');
   legacy.close();
-  rmSync(legacyDir, { recursive: true, force: true });
+  try { rmSync(legacyDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { }
 });
+
