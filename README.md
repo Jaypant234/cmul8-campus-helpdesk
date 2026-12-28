@@ -230,4 +230,4 @@ The browser UI was exercised separately with a scripted DOM test against the rea
 - **Starter tickets have no room**, and their created time is when the database was first set up.
 - **No pagination.** The whole queue is loaded at once, which is fine at help-desk scale.
 - **The first request after idle time is slower** on Vercel because of a serverless cold start.
-- **The layout was checked on desktop.** Tablet and phone layouts are implemented with responsive CSS but should be checked on real devices.
+- **The layout was checked on desktop.** Tablet and phone layouts are implemented with responsive CSS but should be checked on real devices..
